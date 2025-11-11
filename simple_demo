@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""
+Simplified RAG Demo - No external dependencies required
+This demonstrates the core RAG functionality using only standard Python libraries.
+"""
+
+import os
+import re
+import json
+from typing import List, Dict, Any
+import math
+
+class SimpleDocumentProcessor:
+    """Simple document processor using only standard library"""
+    
+    def __init__(self, chunk_size: int = 500):
+        self.chunk_size = chunk_size
+        self.documents = []
+    
+    def process_file(self, file_path: str, filename: str) -> List[Dict[str, Any]]:
+        try:
+            # Read text file
+            with open(file_path, 'r', encoding='utf-8') as f:
+                text = f.read()
+            
+            # Simple chunking
+            chunks = self.chunk_text(text, filename)
+            self.documents.extend(chunks)
+            return chunks
+        except Exception as e:
+            print(f"Error processing {filename}: {e}")
+            return []
+    
+    def chunk_text(self, text: str, filename: str) -> List[Dict[str, Any]]:
+        chunks = []
+        sentences = re.split(r'[.!?]+', text)
+        current_chunk = ""
+        chunk_id = 0
+        
+        for sentence in sentences:
+            if len(current_chunk) + len(sentence) > self.chunk_size:
+                if current_chunk:
+                    chunks.append({
+                        "id": chunk_id,
+                        "text": current_chunk.strip(),
+                        "filename": filename
+                    })
+                    chunk_id += 1
+                current_chunk = sentence
+            else:
+                current_chunk += " " + sentence if current_chunk else sentence
+        
+        if current_chunk.strip():
+            chunks.append({
+                "id": chunk_id,
+                "text": current_chunk.strip(),
+                "filename": filename
+            })
+        
+        return chunks
+
+class SimpleVectorStore:
+    """Simple vector store using TF-IDF-like text similarity"""
+    
+    def __init__(self):
+        self.documents = []
+        self.word_freqs = {}
+    
+    def add_documents(self, documents: List[Dict[str, Any]]):
+        self.documents.extend(documents)
+        # Build word frequencies
+        for doc in documents:
+            words = set(doc["text"].lower().split())
+            for word in words:
+                if word not in self.word_freqs:
+                    self.word_freqs[word] = 0
+                self.word_freqs[word] += 1
+    
+    def search(self, query: str, k: int = 3) -> List[Dict[str, Any]]:
+        query_words = set(query.lower().split())
+        scores = []
+        
+        for doc in self.documents:
+            doc_words = set(doc["text"].lower().split())
+            # Simple TF-IDF-like scoring
+            common_words = query_words.intersection(doc_words)
+            if common_words:
+                score = len(common_words) / len(query_words.union(doc_words))
+                result = doc.copy()
+                result["similarity_score"] = score
+                scores.append(result)
+        
+        # Sort by score and return top k
+        scores.sort(key=lambda x: x["similarity_score"], reverse=True)
+        return scores[:k]
+
+class SimpleRAGDemo:
+    """Simple RAG demonstration system"""
+    
+    def __init__(self):
+        self.doc_processor = SimpleDocumentProcessor()
+        self.vector_store = SimpleVectorStore()
+        self.chat_history = []
+    
+    def load_demo_document(self, file_path: str):
+        """Load the demo document"""
+        chunks = self.doc_processor.process_file(file_path, "demo_document.txt")
+        self.vector_store.add_documents(chunks)
+        print(f"✅ Loaded {len(chunks)} chunks from demo document")
+    
+    def answer_question(self, question: str) -> Dict[str, Any]:
+        # Search for relevant documents
+        relevant_docs = self.vector_store.search(question, k=3)
+        
+        if not relevant_docs:
+            return {
+                "answer": "I couldn't find any relevant information in the loaded documents.",
+                "sources": []
+            }
+        
+        # Simple answer generation based on retrieved context
+        context = "\n".join([doc["text"] for doc in relevant_docs])
+        answer = self.generate_simple_answer(question, context, relevant_docs)
+        
+        return {
+            "answer": answer,
+            "sources": relevant_docs
+        }
+    
+    def generate_simple_answer(self, question: str, context: str, sources: List[Dict]) -> str:
+        # Simple keyword-based answer generation
+        question_words = set(question.lower().split())
+        context_sentences = context.split('.')
+        
+        # Find sentences that contain question keywords
+        relevant_sentences = []
+        for sentence in context_sentences:
+            sentence_words = set(sentence.lower().split())
+            if question_words.intersection(sentence_words):
+                relevant_sentences.append(sentence.strip())
+        
+        if relevant_sentences:
+            return f"Based on the documents, here's what I found:\n\n" + \
+                   "\n".join(f"• {sentence}" for sentence in relevant_sentences[:3]) + \
+                   f"\n\nThis information is from the document with {len(sources)} relevant sections."
+        else:
+            return f"I found {len(sources)} relevant sections in the documents that might relate to your question. The context discusses the RAG system architecture, features, and use cases. Would you like me to elaborate on any specific aspect?"
+
+def demo():
+    """Interactive RAG demo"""
+    print("🤖 RAG Document Q&A System - Simple Demo")
+    print("=" * 50)
+    
+    # Initialize RAG system
+    rag = SimpleRAGDemo()
+    
+    # Load demo document
+    demo_file = "/Users/sanaaghandi/Desktop/rag_app/demo_document.txt"
+    if os.path.exists(demo_file):
+        rag.load_demo_document(demo_file)
+    else:
+        print("❌ Demo document not found!")
+        return
+    
+    print("\n📚 Demo Document Loaded!")
+    print("You can now ask questions about the RAG system.")
+    print("Try questions like:")
+    print('  - "What is RAG?"')
+    print('  - "How does vector search work?"')
+    print('  - "What features are supported?"')
+    print('  - "What file formats can be used?"')
+    print("\nType 'quit' to exit.\n")
+    
+    # Interactive Q&A
+    while True:
+        question = input("❓ Your question: ").strip()
+        
+        if question.lower() in ['quit', 'exit', 'q']:
+            print("👋 Thanks for trying the RAG demo!")
+            break
+        
+        if not question:
+            continue
+        
+        # Get answer
+        result = rag.answer_question(question)
+        
+        print(f"\n🤖 Answer: {result['answer']}")
+        print(f"📖 Found {len(result['sources'])} relevant sections\n")
+
+if __name__ == "__main__":
+    demo()

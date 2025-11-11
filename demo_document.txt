@@ -1,0 +1,64 @@
+RAG Document Q&A System - Demo Document
+======================================
+
+Introduction
+------------
+This is a demonstration document for the RAG (Retrieval-Augmented Generation) system. The RAG system allows users to upload documents and ask questions about their content using artificial intelligence.
+
+What is RAG?
+------------
+RAG is a technique that combines document retrieval with text generation. It works by:
+1. Storing documents in a vector database for semantic search
+2. Finding relevant passages when a question is asked
+3. Using AI to generate answers based on the retrieved context
+
+Key Features of Our RAG System
+------------------------------
+- Supports multiple file formats: PDF, TXT, DOCX, HTML
+- Uses FAISS for fast vector similarity search
+- Integrates with Google Gemini API for enhanced responses
+- Works with local models for completely free operation
+- Provides source citations for transparency
+- Maintains chat history within sessions
+
+How to Use the System
+---------------------
+1. Upload one or more documents using the file uploader
+2. Wait for the system to process and index the documents
+3. Ask questions in the chat interface
+4. Receive AI-generated answers with source references
+5. Ask follow-up questions in the same session
+
+Technical Architecture
+----------------------
+The system consists of several components:
+- DocumentProcessor: Extracts and chunks text from files
+- VectorStore: FAISS-based semantic search engine
+- RAGPipeline: Orchestrates retrieval and generation
+- StreamlitApp: User interface and chat system
+
+Benefits of RAG
+---------------
+- Reduces hallucinations by grounding answers in source documents
+- Provides transparency through source citations
+- Allows users to verify information from original sources
+- Enables efficient document analysis and knowledge extraction
+
+Use Cases
+---------
+- Research paper analysis
+- Legal document review
+- Educational content assistance
+- Business intelligence and reporting
+- Personal knowledge management
+- Content analysis and insights
+
+Future Enhancements
+-------------------
+- Multi-modal support (images, audio, video)
+- Real-time collaboration features
+- Advanced analytics and insights
+- REST API for external integrations
+- Mobile application support
+
+This demo document demonstrates the system's ability to process, understand, and retrieve information from uploaded content. The RAG system can answer questions about this content while citing the specific sections that informed the response.
